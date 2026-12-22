@@ -1,24 +1,22 @@
-
 // ==========================================
 // 1. MATHEMATICAL FUNCTIONS
 // ==========================================
 
 function add(a, b) {
-    return a + b;
+	return a + b;
 }
 
 function subtract(a, b) {
-    return a - b;
+	return a - b;
 }
 
 function multiply(a, b) {
-    return a * b;
+	return a * b;
 }
 
 function divide(a, b) {
-    return a / b;
+	return a / b;
 }
-
 
 // ==========================================
 // 2. CREATE A FUNCTION THAT DECIDES WHICH
@@ -26,24 +24,23 @@ function divide(a, b) {
 // ==========================================
 
 function operation(operator, a, b) {
-    switch (operator) {
-        case "+":
-            return add(a, b);
+	switch (operator) {
+		case "+":
+			return add(a, b);
 
-        case "-":
-            return subtract(a, b);
+		case "-":
+			return subtract(a, b);
 
-        case "*":
-            return multiply(a, b);
+		case "*":
+			return multiply(a, b);
 
-        case "/":
-            return divide(a, b);
+		case "/":
+			return divide(a, b);
 
-        default:
-            return null;
-    }
+		default:
+			return null;
+	}
 }
-
 
 // ==========================================
 // 3. SELECT HTML ELEMENTS TO COMMUNICATE WITH
@@ -52,7 +49,6 @@ function operation(operator, a, b) {
 const currentDisplay = document.querySelector("#current-display");
 const previousDisplay = document.querySelector("#previous-display");
 const buttons = document.querySelector(".buttons");
-
 
 // ==========================================
 // 4. CREATE CALCULATOR STATE
@@ -66,311 +62,277 @@ let waitingForSecondOperand = false;
 let justEvaluated = false;
 let isError = false;
 
-
 // ==========================================
 // 5. UPDATE THE HTML DISPLAY
 // ==========================================
 
 function updateDisplay() {
-    currentDisplay.textContent = currentInput;
+	currentDisplay.textContent = currentInput;
 }
-
 
 // ==========================================
 // 6. NUMBER INPUT FUNCTION
 // ==========================================
 
 function inputDigit(digit) {
+	// If the calculator is showing an error, start fresh.
+	if (isError) {
+		clearCalculator();
+	}
 
-    // If the calculator is showing an error, start fresh.
-    if (isError) {
-        clearCalculator();
-    }
+	// If waiting for the second number or starting after a result.
+	if (waitingForSecondOperand || justEvaluated) {
+		currentInput = digit;
+		waitingForSecondOperand = false;
+		justEvaluated = false;
+	} else {
+		// Limit the number of digits.
+		if (currentInput.replace(".", "").length >= 15) {
+			return;
+		}
 
-    // If waiting for the second number or starting after a result.
-    if (waitingForSecondOperand || justEvaluated) {
-        currentInput = digit;
-        waitingForSecondOperand = false;
-        justEvaluated = false;
-    } else {
+		// Append the digit to the existing input.
+		currentInput = currentInput === "0" ? digit : currentInput + digit;
+	}
 
-        // Limit the number of digits.
-        if (currentInput.replace(".", "").length >= 15) {
-            return;
-        }
-
-        // Append the digit to the existing input.
-        currentInput =
-            currentInput === "0" ? digit : currentInput + digit;
-    }
-
-    updateDisplay();
+	updateDisplay();
 }
-
 
 // ==========================================
 // 7. CHOOSE OPERATOR FUNCTION
 // ==========================================
 
 function chooseOperator(nextOperator) {
+	if (isError) return;
 
-    if (isError) return;
+	// Handle consecutive operators.
+	if (operator && waitingForSecondOperand) {
+		operator = nextOperator;
 
-    // Handle consecutive operators.
-    if (operator && waitingForSecondOperand) {
-        operator = nextOperator;
+		previousDisplay.textContent = `${previousInput} ${nextOperator}`;
 
-        previousDisplay.textContent =
-            `${previousInput} ${nextOperator}`;
+		return;
+	}
 
-        return;
-    }
+	// Handle chained calculations.
+	if (previousInput !== null && operator !== null) {
+		const result = calculate();
 
-    // Handle chained calculations.
-    if (previousInput !== null && operator !== null) {
+		if (result === null) return;
 
-        const result = calculate();
+		currentInput = String(result);
+	}
 
-        if (result === null) return;
+	previousInput = currentInput;
+	operator = nextOperator;
 
-        currentInput = String(result);
-    }
+	waitingForSecondOperand = true;
+	justEvaluated = false;
 
-    previousInput = currentInput;
-    operator = nextOperator;
+	previousDisplay.textContent = `${previousInput} ${operator}`;
 
-    waitingForSecondOperand = true;
-    justEvaluated = false;
-
-    previousDisplay.textContent =
-        `${previousInput} ${operator}`;
-
-    updateDisplay();
+	updateDisplay();
 }
-
 
 // ==========================================
 // 8. CALCULATION FUNCTION
 // ==========================================
 
 function calculate() {
+	// Make sure we have two numbers and an operator.
+	if (previousInput === null || operator === null || waitingForSecondOperand) {
+		return null;
+	}
 
-    // Make sure we have two numbers and an operator.
-    if (
-        previousInput === null ||
-        operator === null ||
-        waitingForSecondOperand
-    ) {
-        return null;
-    }
+	const first = Number(previousInput);
+	const second = Number(currentInput);
 
-    const first = Number(previousInput);
-    const second = Number(currentInput);
+	// Handle division by zero.
+	if (operator === "/" && second === 0) {
+		showError();
+		return null;
+	}
 
-    // Handle division by zero.
-    if (operator === "/" && second === 0) {
-        showError();
-        return null;
-    }
+	// Perform the selected mathematical operation.
+	let result = operation(operator, first, second);
 
-    // Perform the selected mathematical operation.
-    let result = operation(operator, first, second);
+	if (!Number.isFinite(result)) {
+		showError();
+		return null;
+	}
 
-    if (!Number.isFinite(result)) {
-        showError();
-        return null;
-    }
+	// Reduce floating-point precision errors.
+	result = Number(result.toPrecision(12));
 
-    // Reduce floating-point precision errors.
-    result = Number(result.toPrecision(12));
+	// Display the completed calculation.
+	previousDisplay.textContent = `${previousInput} ${operator} ${currentInput} =`;
 
-    // Display the completed calculation.
-    previousDisplay.textContent =
-        `${previousInput} ${operator} ${currentInput} =`;
+	currentInput = String(result);
 
-    currentInput = String(result);
+	// Reset the first number and operator.
+	previousInput = null;
+	operator = null;
 
-    // Reset the first number and operator.
-    previousInput = null;
-    operator = null;
+	waitingForSecondOperand = false;
+	justEvaluated = true;
 
-    waitingForSecondOperand = false;
-    justEvaluated = true;
+	updateDisplay();
 
-    updateDisplay();
-
-    return result;
+	return result;
 }
-
 
 // ==========================================
 // 9. HANDLE DIVISION BY ZERO
 // ==========================================
 
 function showError() {
+	currentInput = "Nice try! 😏";
 
-    currentInput = "Nice try! 😏";
+	previousInput = null;
+	operator = null;
 
-    previousInput = null;
-    operator = null;
+	waitingForSecondOperand = false;
+	justEvaluated = true;
+	isError = true;
 
-    waitingForSecondOperand = false;
-    justEvaluated = true;
-    isError = true;
+	previousDisplay.textContent = "Cannot divide by zero";
 
-    previousDisplay.textContent = "Cannot divide by zero";
-
-    updateDisplay();
+	updateDisplay();
 }
-
 
 // ==========================================
 // 10. DECIMAL INPUT FUNCTION
 // ==========================================
 
 function inputDecimal() {
+	if (isError) {
+		clearCalculator();
+	}
 
-    if (isError) {
-        clearCalculator();
-    }
+	if (waitingForSecondOperand || justEvaluated) {
+		currentInput = "0.";
 
-    if (waitingForSecondOperand || justEvaluated) {
+		waitingForSecondOperand = false;
+		justEvaluated = false;
+	} else if (!currentInput.includes(".")) {
+		// Prevent users from entering multiple decimal points.
+		currentInput += ".";
+	}
 
-        currentInput = "0.";
-
-        waitingForSecondOperand = false;
-        justEvaluated = false;
-
-    } else if (!currentInput.includes(".")) {
-
-        // Prevent users from entering multiple decimal points.
-        currentInput += ".";
-    }
-
-    updateDisplay();
+	updateDisplay();
 }
-
 
 // ==========================================
 // 11. CLEAR CALCULATOR FUNCTION
 // ==========================================
 
 function clearCalculator() {
+	// Reset all calculator state.
+	currentInput = "0";
+	previousInput = null;
+	operator = null;
 
-    // Reset all calculator state.
-    currentInput = "0";
-    previousInput = null;
-    operator = null;
+	waitingForSecondOperand = false;
+	justEvaluated = false;
+	isError = false;
 
-    waitingForSecondOperand = false;
-    justEvaluated = false;
-    isError = false;
+	previousDisplay.textContent = "";
 
-    previousDisplay.textContent = "";
-
-    updateDisplay();
+	updateDisplay();
 }
-
 
 // ==========================================
 // 12. BACKSPACE FUNCTION
 // ==========================================
 
 function deleteDigit() {
+	if (isError || justEvaluated) {
+		clearCalculator();
+		return;
+	}
 
-    if (isError || justEvaluated) {
-        clearCalculator();
-        return;
-    }
+	if (waitingForSecondOperand) {
+		return;
+	}
 
-    if (waitingForSecondOperand) {
-        return;
-    }
+	// Remove the last character.
+	currentInput = currentInput.slice(0, -1);
 
-    // Remove the last character.
-    currentInput = currentInput.slice(0, -1);
+	if (currentInput === "" || currentInput === "-") {
+		currentInput = "0";
+	}
 
-    if (currentInput === "" || currentInput === "-") {
-        currentInput = "0";
-    }
-
-    updateDisplay();
+	updateDisplay();
 }
-
 
 // ==========================================
 // 13. CONNECT BUTTONS USING EVENT DELEGATION
 // ==========================================
 
 buttons.addEventListener("click", (event) => {
+	const button = event.target;
 
-    const button = event.target;
+	if (!button.matches("button")) return;
 
-    if (!button.matches("button")) return;
+	if (button.dataset.number !== undefined) {
+		inputDigit(button.dataset.number);
+	}
 
-    if (button.dataset.number !== undefined) {
-        inputDigit(button.dataset.number);
-    }
+	if (button.dataset.operator) {
+		chooseOperator(button.dataset.operator);
+	}
 
-    if (button.dataset.operator) {
-        chooseOperator(button.dataset.operator);
-    }
+	switch (button.dataset.action) {
+		case "clear":
+			clearCalculator();
+			break;
 
-    switch (button.dataset.action) {
+		case "delete":
+			deleteDigit();
+			break;
 
-        case "clear":
-            clearCalculator();
-            break;
+		case "equals":
+			calculate();
+			break;
 
-        case "delete":
-            deleteDigit();
-            break;
-
-        case "equals":
-            calculate();
-            break;
-
-        case "decimal":
-            inputDecimal();
-            break;
-    }
+		case "decimal":
+			inputDecimal();
+			break;
+	}
 });
-
 
 // ==========================================
 // 14. ADD KEYBOARD SUPPORT
 // ==========================================
 
 document.addEventListener("keydown", (event) => {
+	const key = event.key;
 
-    const key = event.key;
+	if (/^[0-9]$/.test(key)) {
+		inputDigit(key);
+	}
 
-    if (/^[0-9]$/.test(key)) {
-        inputDigit(key);
-    }
+	if (["+", "-", "*", "/"].includes(key)) {
+		chooseOperator(key);
+	}
 
-    if (["+", "-", "*", "/"].includes(key)) {
-        chooseOperator(key);
-    }
+	if (key === "Enter" || key === "=") {
+		event.preventDefault();
+		calculate();
+	}
 
-    if (key === "Enter" || key === "=") {
-        event.preventDefault();
-        calculate();
-    }
+	if (key === ".") {
+		inputDecimal();
+	}
 
-    if (key === ".") {
-        inputDecimal();
-    }
+	if (key === "Backspace") {
+		deleteDigit();
+	}
 
-    if (key === "Backspace") {
-        deleteDigit();
-    }
-
-    if (key === "Escape") {
-        clearCalculator();
-    }
+	if (key === "Escape") {
+		clearCalculator();
+	}
 });
-
 
 // ==========================================
 // 15. INITIALIZE CALCULATOR
